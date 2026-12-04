@@ -5,7 +5,7 @@ Interactive installer that turns a headless Debian or Raspberry Pi OS machine in
 boot and show the forecast full screen.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ryan-warner/weatherstar/main/bootstrap.sh | sh
+curl -fsSL https://weatherstar.ryanwarner.xyz | sh
 ```
 
 The bootstrap installs bun, clones this repo to `~/weatherstar` and runs the installer.
@@ -42,7 +42,7 @@ sudo systemctl restart ws4000@$USER weatherstar-kiosk@$USER
 A scripted install needs no prompts:
 
 ```sh
-curl -fsSL .../bootstrap.sh | sh -s -- --config ./config --yes
+curl -fsSL https://weatherstar.ryanwarner.xyz | sh -s -- --config ./config --yes
 ```
 
 ## Files
@@ -55,6 +55,7 @@ curl -fsSL .../bootstrap.sh | sh -s -- --config ./config --yes
 | `xinitrc` | X session: blanking off, `xrandr`, matchbox, unclutter, Chromium kiosk |
 | `ws4000@.service` | the app server, `bun index.mjs` with `DIST=1` |
 | `weatherstar-kiosk@.service` | X and Chromium as a logged-in session on tty1 |
+| `worker.ts`, `alchemy.run.ts` | the install URL |
 
 The installer symlinks `xinitrc` and both units from the repo, so `git pull` changes the
 running setup on the next restart. The units are templates (`ws4000@<user>`), which is
@@ -63,6 +64,21 @@ what lets a static file carry a per-user `User=`. The kiosk unit uses `PAMName=l
 and so a crashed browser restarts.
 
 `bun install.ts --update` pulls, rebuilds and restarts ws4kp.
+
+## Install URL
+
+`https://weatherstar.ryanwarner.xyz` is a Cloudflare Worker on a custom domain. It
+serves `bootstrap.sh` from `main` to `curl` and a small page to browsers; any other path
+proxies the same path on `main`, so `https://weatherstar.ryanwarner.xyz/config.example`
+works too. Edits are live as soon as they are pushed.
+
+```sh
+bun run deploy
+```
+
+This needs the Alchemy Cloudflare profile on the workstation (`bunx alchemy profile`);
+add `--yes` to skip the approval prompt. DNS and the certificate are created with the
+Worker.
 
 ## Requirements
 

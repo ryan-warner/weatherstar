@@ -1,10 +1,11 @@
 #!/bin/sh
 # weatherstar kiosk installer bootstrap
 #
-#   curl -fsSL https://raw.githubusercontent.com/ryan-warner/weatherstar/main/bootstrap.sh | sh
+#   curl -fsSL https://weatherstar.ryanwarner.xyz | sh
 #
+# The same file is at https://raw.githubusercontent.com/ryan-warner/weatherstar/main/bootstrap.sh
 # Arguments after "--" go to the installer:
-#   curl -fsSL https://raw.githubusercontent.com/ryan-warner/weatherstar/main/bootstrap.sh | sh -s -- --help
+#   curl -fsSL https://weatherstar.ryanwarner.xyz | sh -s -- --help
 set -eu
 
 REPO_URL="${WEATHERSTAR_REPO:-https://github.com/ryan-warner/weatherstar}"
@@ -51,7 +52,7 @@ else
 fi
 
 cd "$REPO_DIR"
-bun install </dev/null
+bun install --production </dev/null
 
 # The installer's prompts need the terminal, not the pipe this script came in on.
 if ( exec 3</dev/tty ) 2>/dev/null; then
