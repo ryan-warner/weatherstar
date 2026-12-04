@@ -5,8 +5,10 @@ custom domain in the `ryanwarner.xyz` zone. The stack lives in `www/`.
 
 ## Behavior
 
-- `/` serves `bootstrap.sh` from `main` to `curl`, and a small page to a browser (one
-  that sends `Accept: text/html`).
+- `/` serves `bootstrap.sh` from `main` to `curl`, and the landing page to a browser
+  (one that sends `Accept: text/html`). The page is a 1990s infomercial that lives in
+  `www/page.ts`; workerd does not support text imports, so it is embedded as a template
+  literal rather than kept as an `.html` file.
 - Any other path serves the same path on `main`, so
   `https://weatherstar.ryanwarner.xyz/config.example` works too.
 - The edge cache is five minutes and GitHub's raw cache is five minutes, so a push is

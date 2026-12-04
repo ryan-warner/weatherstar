@@ -1,16 +1,6 @@
-const ORIGIN = "https://raw.githubusercontent.com/ryan-warner/weatherstar/main";
+import PAGE from "./page";
 
-const PAGE = `<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<title>weatherstar</title>
-<body style="font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1rem">
-<h1>weatherstar</h1>
-<p>Interactive installer that turns a headless Debian or Raspberry Pi OS machine into a
-<a href="https://github.com/netbymatt/ws4kp">WeatherStar 4000+</a> kiosk.</p>
-<pre style="background: #f3f4f6; padding: 1rem; border-radius: .5rem"><code>curl -fsSL https://weatherstar.ryanwarner.xyz | sh</code></pre>
-<p><a href="https://github.com/ryan-warner/weatherstar">Source and docs</a></p>
-`;
+const ORIGIN = "https://raw.githubusercontent.com/ryan-warner/weatherstar/main";
 
 type CachedFetchInit = RequestInit & { cf?: { cacheEverything?: boolean; cacheTtl?: number } };
 
