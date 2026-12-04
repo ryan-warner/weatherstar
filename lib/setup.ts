@@ -86,7 +86,7 @@ export function realRunner(): Runner {
 		link(target, link, asRoot, label) {
 			if (label) p.log.step(label);
 			backUp(link, asRoot);
-			must(asRoot ? 'sudo' : 'ln', ['ln', '-sfn', target, link]);
+			must(asRoot ? 'sudo' : 'ln', asRoot ? ['ln', '-sfn', target, link] : ['-sfn', target, link]);
 		},
 		async healthy(unit, port) {
 			const spinner = p.spinner();
@@ -184,17 +184,20 @@ function installWs4kp(env: Env, rebuild: boolean, runner: Runner): void {
 	} else {
 		p.log.success('ws4kp is cloned');
 	}
-	runner.exec(nodeBin(env, 'npm'), ['ci', '--ignore-scripts'], {
+	const npmOpts = {
 		cwd: WS4KP_DIR,
 		env: { PATH: `${join(nodeDir(env), 'bin')}:${process.env.PATH}` },
 		live: true,
+	};
+	// npm ci removes node_modules first, so it is reserved for a first install.
+	const installed = existsSync(join(WS4KP_DIR, 'node_modules', '.package-lock.json'));
+	runner.exec(nodeBin(env, 'npm'), [installed ? 'install' : 'ci', '--ignore-scripts'], {
+		...npmOpts,
 		label: 'Installing ws4kp dependencies',
 	});
 	if (rebuild || !existsSync(join(WS4KP_DIR, 'dist', 'index.html'))) {
 		runner.exec(nodeBin(env, 'npm'), ['run', 'build'], {
-			cwd: WS4KP_DIR,
-			env: { PATH: `${join(nodeDir(env), 'bin')}:${process.env.PATH}` },
-			live: true,
+			...npmOpts,
 			label: `Building ws4kp ${pc.dim('(a few minutes on a Pi 3)')}`,
 		});
 	}

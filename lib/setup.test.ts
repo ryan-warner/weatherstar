@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import { lstatSync, mkdtempSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { realRunner } from './setup.ts';
+
+test('realRunner.link replaces a regular file with a symlink and keeps a backup', () => {
+	const dir = mkdtempSync(join(tmpdir(), 'weatherstar-'));
+	const target = join(dir, 'xinitrc');
+	const link = join(dir, '.xinitrc');
+	writeFileSync(target, 'new');
+	writeFileSync(link, 'old');
+
+	realRunner().link(target, link, false);
+
+	assert.ok(lstatSync(link).isSymbolicLink());
+	assert.equal(readlinkSync(link), target);
+	assert.equal(readFileSync(`${link}.bak`, 'utf8'), 'old');
+});
