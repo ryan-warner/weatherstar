@@ -192,7 +192,7 @@ function installWs4kp(env: Env, rebuild: boolean, runner: Runner): void {
 
 function configureTargets(env: Env, runner: Runner): void {
 	if (env.displayManagers.length) {
-		runner.exec('systemctl', ['disable', ...env.displayManagers], { sudo: true, label: `Disabling ${env.displayManagers.join(', ')}` });
+		runner.exec('systemctl', ['disable', '--now', ...env.displayManagers], { sudo: true, label: `Disabling ${env.displayManagers.join(', ')}` });
 	}
 	runner.exec('systemctl', ['set-default', 'multi-user.target'], { sudo: true });
 }
@@ -255,15 +255,15 @@ export async function apply({ cfg, env, hostname, timezone, rebuild, runner }: A
 		runner.link(join(REPO_DIR, unit), join(SYSTEM_UNITS, unit), true);
 	}
 	configureTargets(env, runner);
-	await removeLegacySetup(env, runner);
-	await startServer(env, cfg.WS4KP_PORT || '8080', runner);
-	await startKiosk(env, runner);
 	if (hostname) {
 		runner.exec('hostnamectl', ['set-hostname', hostname], { sudo: true, label: `Setting hostname to ${hostname}` });
 	}
 	if (timezone) {
 		runner.exec('timedatectl', ['set-timezone', timezone], { sudo: true, label: `Setting timezone to ${timezone}` });
 	}
+	await removeLegacySetup(env, runner);
+	await startServer(env, cfg.WS4KP_PORT || '8080', runner);
+	await startKiosk(env, runner);
 }
 
 export async function update(env: Env, port: string, runner: Runner): Promise<void> {

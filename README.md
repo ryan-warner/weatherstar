@@ -21,6 +21,9 @@ A dry run walks through every prompt with real geocoding and real detection, the
 prints the commands, files and config it would create, and changes nothing. On the Pi
 it previews the migration of an existing setup.
 
+An install starts both services and checks them, so no reboot is needed. Reboot once
+to confirm the kiosk comes up on its own.
+
 ## What it asks
 
 | Step | Prompts | Defaults |

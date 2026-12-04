@@ -238,6 +238,16 @@ async function systemStep(cfg: Config, env: Env, timezone: string | undefined): 
 		placeholder: env.hostname,
 		validate: (value) => (/^[a-z0-9-]*$/.test((value ?? '').trim()) ? undefined : 'Use lowercase letters, digits, and dashes'),
 	}))).trim();
+	if (env.displayManagers.length) {
+		const stop = await prompt(() => p.confirm({
+			message: `${env.displayManagers.join(', ')} is enabled. The installer disables it and stops it now, which closes any desktop session on this machine. Continue?`,
+			initialValue: true,
+		}));
+		if (!stop) {
+			p.cancel('Nothing was changed.');
+			process.exit(0);
+		}
+	}
 	let zone: string | undefined;
 	if (timezone && timezone !== env.timezone) {
 		const set = await prompt(() => p.confirm({
@@ -369,7 +379,8 @@ async function main(): Promise<void> {
 	}
 	p.outro(
 		[
-			'The forecast will show on the display in a moment.',
+			'The forecast will show on the display in a moment. A reboot is not needed;',
+			'reboot once to confirm the kiosk starts on its own.',
 			'',
 			`  Change settings   cd ${REPO_DIR} && bun install.ts`,
 			`  Server logs       journalctl -u ws4000@${env.user} -f`,
