@@ -12,12 +12,6 @@ curl -fsSL https://weatherstar.ryanwarner.xyz | sh
 The installer asks for a location and a few display settings, installs X and Chromium in
 kiosk mode, builds ws4kp, and starts everything.
 
-To see the prompts and the plan without changing anything, on any OS:
-
-```sh
-curl -fsSL https://weatherstar.ryanwarner.xyz | sh -s -- --dry-run
-```
-
 ## Requirements
 
 Debian 12 or Raspberry Pi OS, 64-bit, arm64 or amd64, run as the user that will own the
