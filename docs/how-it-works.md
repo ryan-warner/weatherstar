@@ -92,7 +92,10 @@ display prompts are exercised.
 
 ## Development
 
-`npm run typecheck` checks the installer and the Worker. The installer runs on Node
-22.18 or later, which strips types by default; relative imports carry `.ts` extensions
-because Node does not resolve them otherwise. `bootstrap.sh` installs the installer's
-dependencies with `--omit=dev`, so a kiosk never downloads Alchemy, effect or TypeScript.
+`npm run typecheck` checks the installer and the Worker. `npm test` runs the real
+`apply()` against stub commands that record every command line, so the real runner is
+exercised without root or a Debian machine; a dry run alone does not cover it. The
+installer runs on Node 22.18 or later, which strips types by default; relative imports
+carry `.ts` extensions because Node does not resolve them otherwise. `bootstrap.sh`
+installs the installer's dependencies with `--omit=dev`, so a kiosk never downloads
+Alchemy, effect or TypeScript.

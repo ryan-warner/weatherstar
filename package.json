@@ -7,7 +7,7 @@
 		"plan": "cd www && alchemy plan --stage prod",
 		"deploy": "cd www && alchemy deploy --stage prod",
 		"typecheck": "tsc --noEmit",
-		"test": "node --test lib/setup.test.ts"
+		"test": "node --test lib/*.test.ts"
 	},
 	"dependencies": {
 		"@clack/prompts": "^1.0.0",

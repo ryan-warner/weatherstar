@@ -2,7 +2,7 @@ import { existsSync, lstatSync, readFileSync, renameSync, writeFileSync } from '
 import { join } from 'node:path';
 import { CONFIG_PATH, REPO_DIR, WS4KP_DIR, serializeConfig, type Config } from './config.ts';
 import type { Env } from './detect.ts';
-import { capture, must, run, type RunOptions } from './system.ts';
+import { capture, commandFor, must, run, type RunOptions } from './system.ts';
 import { p, pc, sleep } from './ui.ts';
 
 const PACKAGES = [
@@ -55,7 +55,7 @@ const nodeDir = (env: Env): string => join(env.home, '.local', 'node');
 const nodeBin = (env: Env, name: string): string => join(nodeDir(env), 'bin', name);
 
 function isInstalled(pkg: string): boolean {
-	return run('dpkg-query', ['-W', '-f=${Status}', pkg]).stdout === 'install ok installed';
+	return run('dpkg-query', ['-W', '-f=${Status}', pkg]).stdout.trim() === 'install ok installed';
 }
 
 function backUp(link: string, asRoot: boolean): void {
@@ -70,15 +70,16 @@ function showJournal(unit: string): void {
 }
 
 export function realRunner(): Runner {
+	const exec: Runner['exec'] = (cmd, args, opts = {}) => {
+		if (opts.label) p.log.step(opts.label);
+		must(...commandFor(cmd, args, opts.sudo), opts);
+	};
 	return {
 		dry: false,
 		begin() {
 			must('sudo', ['-v'], { live: true });
 		},
-		exec(cmd, args, opts = {}) {
-			if (opts.label) p.log.step(opts.label);
-			must(opts.sudo ? 'sudo' : cmd, args, opts);
-		},
+		exec,
 		write(path, content) {
 			p.log.step('Writing config');
 			writeFileSync(path, content);
@@ -86,7 +87,7 @@ export function realRunner(): Runner {
 		link(target, link, asRoot, label) {
 			if (label) p.log.step(label);
 			backUp(link, asRoot);
-			must(asRoot ? 'sudo' : 'ln', asRoot ? ['ln', '-sfn', target, link] : ['-sfn', target, link]);
+			exec('ln', ['-sfn', target, link], { sudo: asRoot });
 		},
 		async healthy(unit, port) {
 			const spinner = p.spinner();
@@ -117,7 +118,8 @@ export function dryRunner(): Runner & { print(): void } {
 		begin() {},
 		exec(cmd, args, opts = {}) {
 			const where = opts.cwd ? `  ${pc.dim(`in ${opts.cwd}`)}` : '';
-			plan.push(`${opts.sudo ? 'sudo ' : ''}${cmd} ${args.map(quote).join(' ')}${where}`);
+			const [program, argv] = commandFor(cmd, args, opts.sudo);
+			plan.push(`${program} ${argv.map(quote).join(' ')}${where}`);
 		},
 		write(path, content) {
 			plan.push(`write ${path}`);

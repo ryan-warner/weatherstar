@@ -27,6 +27,11 @@ export const run = (cmd: string, args: string[], opts: RunOptions = {}): RunResu
 
 export const sudo = (args: string[], opts: RunOptions = {}): RunResult => spawn('sudo', args, opts);
 
+/** The program and arguments to run, shared by the real and the dry runner. */
+export function commandFor(cmd: string, args: string[], asRoot = false): [string, string[]] {
+	return asRoot ? ['sudo', [cmd, ...args]] : [cmd, args];
+}
+
 export function capture(cmd: string, args: string[], opts: RunOptions = {}): string {
 	return spawn(cmd, args, opts).stdout.trim();
 }
