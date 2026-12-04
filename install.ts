@@ -2,19 +2,25 @@
 import { existsSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { CONFIG_PATH, DISPLAYS, REPO_DIR, importLegacyXinitrc, loadConfig, type Config } from './lib/config';
-import { detect, type Env } from './lib/detect';
+import { detect, type Connector, type Env } from './lib/detect';
 import { nwsPoint, round4, searchPlaces } from './lib/geocode';
-import { apply, update } from './lib/setup';
+import { apply, dryRunner, realRunner, update, type Runner } from './lib/setup';
 import { banner, p, pc, prompt } from './lib/ui';
 
 const USAGE = `weatherstar kiosk installer
 
   bun install.ts                        interactive setup
+  bun install.ts --dry-run              walk through the prompts and print the plan; changes nothing, runs on any OS
   bun install.ts --config FILE          start from a config file
   bun install.ts --config FILE --yes    no prompts
   bun install.ts --update               pull, build and restart ws4kp
   bun install.ts --rebuild              rebuild ws4kp even if it is built
 `;
+
+const SIMULATED_CONNECTORS: Connector[] = [
+	{ xName: 'HDMI-1', status: 'connected', modes: ['1600x900', '1920x1080', '1280x720'] },
+	{ xName: 'HDMI-2', status: 'disconnected', modes: [] },
+];
 
 const VIEW_MODES = [
 	{ value: 'standard', label: 'Standard', hint: 'classic 4:3' },
@@ -150,11 +156,11 @@ async function displayStep(cfg: Config, env: Env): Promise<void> {
 			}	)),
 			{ value: '', label: 'Auto', hint: 'let X choose' },
 		];
-		const configured = outputs.some((option) => option.value === cfg.X_OUTPUT) ? cfg.X_OUTPUT : '';
+		const configuredOutput = outputs.find((option) => option.value === cfg.X_OUTPUT && cfg.X_OUTPUT)?.value;
 		cfg.X_OUTPUT = await prompt(() => p.select({
 			message: 'Which display output?',
 			options: outputs,
-			initialValue: configured || env.connectors.find((c) => c.status === 'connected')?.xName || '',
+			initialValue: configuredOutput || env.connectors.find((c) => c.status === 'connected')?.xName || '',
 		}));
 		const modes = env.connectors.find((c) => c.xName === cfg.X_OUTPUT)?.modes ?? [];
 		if (modes.length) {
@@ -162,10 +168,11 @@ async function displayStep(cfg: Config, env: Env): Promise<void> {
 				...modes.map((value) => ({ value, label: value })),
 				{ value: '', label: 'Auto', hint: `prefers ${modes[0]}` },
 			];
+			const configuredMode = cfg.X_MODE && options.some((option) => option.value === cfg.X_MODE) ? cfg.X_MODE : '';
 			cfg.X_MODE = await prompt(() => p.select({
 				message: 'Which resolution?',
 				options,
-				initialValue: options.some((option) => option.value === cfg.X_MODE) ? cfg.X_MODE : modes[0],
+				initialValue: configuredMode || modes[0],
 				maxItems: 10,
 			}));
 		} else {
@@ -267,6 +274,7 @@ async function main(): Promise<void> {
 			update: { type: 'boolean' },
 			rebuild: { type: 'boolean' },
 			help: { type: 'boolean' },
+			'dry-run': { type: 'boolean' },
 		},
 	});
 	if (values.help) {
@@ -274,21 +282,31 @@ async function main(): Promise<void> {
 		return;
 	}
 
+	const dry = values['dry-run'] ?? false;
 	const env = detect();
-	guard(env);
+	if (!dry) guard(env);
 	banner();
+	if (dry) p.log.warn('Dry run. Nothing will be changed.');
+	const simulated = dry && env.connectors.length === 0;
+	if (simulated) env.connectors = SIMULATED_CONNECTORS;
 	p.note(
 		[
 			env.prettyName,
 			`${env.arch} · ${env.user}@${env.hostname} · ${env.timezone || 'no timezone'}`,
-			env.connectors.length ? env.connectors.map((c) => `${c.xName} (${c.status})`).join(', ') : 'no display connector found',
+			env.connectors.length
+				? env.connectors.map((c) => `${c.xName} (${c.status}${simulated ? ', simulated' : ''})`).join(', ')
+				: 'no display connector found',
 		].join('\n'),
 		'This machine',
 	);
 
+	const dryRunnerInstance = dry ? dryRunner() : undefined;
+	const runner: Runner = dryRunnerInstance ?? realRunner();
+
 	if (values.update) {
-		await update(env, loadConfig(existsSync(CONFIG_PATH) ? CONFIG_PATH : undefined).WS4KP_PORT || '8080');
-		p.outro('Done.');
+		await update(env, loadConfig(existsSync(CONFIG_PATH) ? CONFIG_PATH : undefined).WS4KP_PORT || '8080', runner);
+		if (dryRunnerInstance) dryRunnerInstance.print();
+		else p.outro('Done.');
 		return;
 	}
 
@@ -331,7 +349,9 @@ async function main(): Promise<void> {
 		timezone = system.timezone;
 
 		p.note([summary(cfg), hostname ? `Hostname      ${hostname}` : '', timezone ? `Timezone      ${timezone}` : ''].filter(Boolean).join('\n'), 'Settings');
-		const install = await prompt(() => p.confirm({ message: 'Install with these settings?' }));
+		const install = await prompt(() => p.confirm({
+			message: dry ? 'Show what this would change?' : 'Install with these settings?',
+		}));
 		if (!install) {
 			p.cancel('Nothing was changed.');
 			return;
@@ -341,7 +361,12 @@ async function main(): Promise<void> {
 		}
 	}
 
-	await apply({ cfg, env, hostname, timezone, rebuild });
+	await apply({ cfg, env, hostname, timezone, rebuild, runner });
+	if (dryRunnerInstance) {
+		dryRunnerInstance.print();
+		p.outro('Dry run complete. Nothing was changed.');
+		return;
+	}
 	p.outro(
 		[
 			'The forecast will show on the display in a moment.',
@@ -361,6 +386,7 @@ process.on('SIGINT', () => {
 
 main().catch((error) => {
 	p.log.error(error instanceof Error ? error.message : String(error));
-	p.outro('Setup failed. Fix the problem above and run again. The steps that already finished are kept.');
+	if (process.argv.includes('--dry-run')) p.outro('Dry run failed. Nothing was changed.');
+	else p.outro('Setup failed. Fix the problem above and run again. The steps that already finished are kept.');
 	process.exit(1);
 });

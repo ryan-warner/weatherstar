@@ -11,6 +11,16 @@ curl -fsSL https://weatherstar.ryanwarner.xyz | sh
 The bootstrap installs bun, clones this repo to `~/weatherstar` and runs the installer.
 Arguments after `--` go to the installer, for example `sh -s -- --help`.
 
+To rehearse first, on any OS:
+
+```sh
+curl -fsSL https://weatherstar.ryanwarner.xyz | sh -s -- --dry-run
+```
+
+A dry run walks through every prompt with real geocoding and real detection, then
+prints the commands, files and config it would create, and changes nothing. On the Pi
+it previews the migration of an existing setup.
+
 ## What it asks
 
 | Step | Prompts | Defaults |

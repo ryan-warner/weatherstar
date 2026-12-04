@@ -81,11 +81,12 @@ export function detect(): Env {
 	} catch {
 		// no timezone set
 	}
+	const mac = process.platform === 'darwin' ? `macOS ${capture('sw_vers', ['-productVersion'])}` : '';
 	return {
 		arch: process.arch,
 		osId: osRelease.ID ?? '',
 		osLike: osRelease.ID_LIKE ?? '',
-		prettyName: osRelease.PRETTY_NAME ?? 'unknown',
+		prettyName: osRelease.PRETTY_NAME ?? (mac || process.platform),
 		user: process.env.USER || capture('id', ['-un']),
 		home: process.env.HOME ?? '',
 		hostname: capture('hostname', []),
