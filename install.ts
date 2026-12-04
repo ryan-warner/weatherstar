@@ -224,7 +224,7 @@ async function displaysStep(cfg: Config): Promise<void> {
 	for (const display of DISPLAYS) cfg[display.key] = String(selected.includes(display.key));
 }
 
-async function systemStep(cfg: Config, env: Env, timezone: string | undefined): Promise<{ hostname?: string; timezone?: string }> {
+async function systemStep(cfg: Config, env: Env, zone: string | undefined): Promise<void> {
 	cfg.WS4KP_PORT = await prompt(() => p.text({
 		message: 'Port for ws4kp',
 		initialValue: cfg.WS4KP_PORT || '8080',
@@ -233,9 +233,10 @@ async function systemStep(cfg: Config, env: Env, timezone: string | undefined): 
 			return /^\d+$/.test((value ?? '').trim()) && port > 0 && port < 65536 ? undefined : 'Use a port number';
 		},
 	}));
-	const hostname = (await prompt(() => p.text({
+	cfg.HOSTNAME = (await prompt(() => p.text({
 		message: 'Hostname (empty keeps this one)',
 		placeholder: env.hostname,
+		initialValue: cfg.HOSTNAME || undefined,
 		validate: (value) => (/^[a-z0-9-]*$/.test((value ?? '').trim()) ? undefined : 'Use lowercase letters, digits, and dashes'),
 	}))).trim();
 	if (env.displayManagers.length) {
@@ -248,15 +249,16 @@ async function systemStep(cfg: Config, env: Env, timezone: string | undefined): 
 			process.exit(0);
 		}
 	}
-	let zone: string | undefined;
-	if (timezone && timezone !== env.timezone) {
-		const set = await prompt(() => p.confirm({
-			message: `Set the system timezone to ${timezone}? It is ${env.timezone || 'not set'} now.`,
-			initialValue: true,
-		}));
-		zone = set ? timezone : undefined;
+	if (!zone) return;
+	if (zone === env.timezone) {
+		cfg.TIMEZONE = zone;
+		return;
 	}
-	return { hostname: hostname || undefined, timezone: zone };
+	const set = await prompt(() => p.confirm({
+		message: `Set the system timezone to ${zone}? It is ${env.timezone || 'not set'} now.`,
+		initialValue: true,
+	}));
+	cfg.TIMEZONE = set ? zone : '';
 }
 
 function summary(cfg: Config): string {
@@ -272,8 +274,38 @@ function summary(cfg: Config): string {
 		['Custom text', cfg.WSQS_customText || '-'],
 		['Displays', DISPLAYS.filter((display) => cfg[display.key] === 'true').map((display) => display.label).join(', ')],
 		['Port', cfg.WS4KP_PORT],
+		['Hostname', cfg.HOSTNAME || 'unchanged'],
+		['Timezone', cfg.TIMEZONE || 'unchanged'],
 	];
 	return rows.map(([key, value]) => `${key.padEnd(13)} ${value}`).join('\n');
+}
+
+async function configureSteps(cfg: Config, env: Env, hasConfig: boolean): Promise<void> {
+	const legacy = hasConfig ? null : importLegacyXinitrc();
+	if (legacy) {
+		Object.assign(cfg, legacy);
+		p.log.info('Imported the settings from ~/.xinitrc');
+	}
+	if (!hasConfig && !legacy) {
+		cfg.X_OUTPUT = '';
+		cfg.X_MODE = '';
+		cfg.WSQS_viewMode = '';
+	}
+
+	p.log.step('Location');
+	const zone = await locationStep(cfg, !hasConfig && !legacy);
+
+	p.log.step('Display');
+	await displayStep(cfg, env);
+
+	p.log.step('Playback');
+	await playbackStep(cfg);
+
+	p.log.step('Displays');
+	await displaysStep(cfg);
+
+	p.log.step('System');
+	await systemStep(cfg, env, zone);
 }
 
 async function main(): Promise<void> {
@@ -323,42 +355,26 @@ async function main(): Promise<void> {
 	const configFile = values.config ?? (existsSync(CONFIG_PATH) ? CONFIG_PATH : undefined);
 	if (values.yes && !configFile) throw new Error('--yes needs a config. Pass --config FILE or run once with prompts.');
 	const cfg = loadConfig(configFile);
-	let hostname: string | undefined;
-	let timezone: string | undefined;
 	let rebuild = values.rebuild ?? false;
 
 	if (values.yes) {
 		p.log.info(`Using ${configFile}`);
 	} else {
-		const legacy = configFile ? null : importLegacyXinitrc();
-		if (legacy) {
-			Object.assign(cfg, legacy);
-			p.log.info('Imported the settings from ~/.xinitrc');
+		if (configFile) {
+			const choice = await prompt(() => p.select({
+				message: `Found ${configFile}.`,
+				options: [
+					{ value: 'reuse', label: 'Reuse', hint: 'install again with these settings' },
+					{ value: 'reconfigure', label: 'Reconfigure', hint: 'go through the settings again' },
+				],
+				initialValue: 'reuse',
+			}));
+			if (choice === 'reconfigure') await configureSteps(cfg, env, true);
+		} else {
+			await configureSteps(cfg, env, false);
 		}
-		if (!configFile && !legacy) {
-			cfg.X_OUTPUT = '';
-			cfg.X_MODE = '';
-			cfg.WSQS_viewMode = '';
-		}
 
-		p.log.step('Location');
-		timezone = await locationStep(cfg, !configFile && !legacy);
-
-		p.log.step('Display');
-		await displayStep(cfg, env);
-
-		p.log.step('Playback');
-		await playbackStep(cfg);
-
-		p.log.step('Displays');
-		await displaysStep(cfg);
-
-		p.log.step('System');
-		const system = await systemStep(cfg, env, timezone);
-		hostname = system.hostname;
-		timezone = system.timezone;
-
-		p.note([summary(cfg), hostname ? `Hostname      ${hostname}` : '', timezone ? `Timezone      ${timezone}` : ''].filter(Boolean).join('\n'), 'Settings');
+		p.note(summary(cfg), 'Settings');
 		const install = await prompt(() => p.confirm({
 			message: dry ? 'Show what this would change?' : 'Install with these settings?',
 		}));
@@ -371,7 +387,14 @@ async function main(): Promise<void> {
 		}
 	}
 
-	await apply({ cfg, env, hostname, timezone, rebuild, runner });
+	await apply({
+		cfg,
+		env,
+		hostname: cfg.HOSTNAME || undefined,
+		timezone: cfg.TIMEZONE || undefined,
+		rebuild,
+		runner,
+	});
 	if (dryRunnerInstance) {
 		dryRunnerInstance.print();
 		p.outro('Dry run complete. Nothing was changed.');

@@ -1,5 +1,9 @@
 # How it works
 
+When a `config` already exists, the installer asks first whether to reuse it as it is
+or to go through the settings again. A reuse installs with the saved values, hostname
+and timezone included, without any other prompt.
+
 ## What an install does
 
 1. Installs X, Chromium, matchbox and unclutter with `--no-install-recommends`:

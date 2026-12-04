@@ -19,8 +19,8 @@ kiosk, with sudo. Ubuntu is not supported because its `chromium-browser` is a sn
 
 ## Later
 
-Settings live in `~/weatherstar/config`. Run the installer again to change them with
-prompts, or edit the file and restart:
+Settings live in `~/weatherstar/config`. Run the installer again to reuse them or go
+through the settings from the start, or edit the file and restart:
 
 ```sh
 sudo systemctl restart ws4000@$USER weatherstar-kiosk@$USER

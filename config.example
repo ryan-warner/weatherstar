@@ -57,5 +57,8 @@ WSQS_future_radar=true
 
 ## System
 WS4KP_PORT=8080
+# Applied to the machine on install. Empty keeps what the machine has.
+HOSTNAME=''
+TIMEZONE=''
 # Appended to the chromium flags in xinitrc.
 CHROMIUM_EXTRA_FLAGS=''

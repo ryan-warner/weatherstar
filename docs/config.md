@@ -31,12 +31,13 @@ needs no installer change.
 box; the installer writes it as `City, ST` from the NWS point, the same form the app
 produces when it resolves a point itself.
 
-Four keys are the installer's own:
+Six keys are the installer's own:
 
 | Key | Meaning |
 |---|---|
 | `X_OUTPUT`, `X_MODE` | output and mode passed to `xrandr`; empty lets X choose |
 | `WS4KP_PORT` | the server port; upstream's own variable |
+| `HOSTNAME`, `TIMEZONE` | applied to the machine on install; empty keeps what it has |
 | `CHROMIUM_EXTRA_FLAGS` | appended to the Chromium flags in `xinitrc` |
 
 ## Scripted installs
