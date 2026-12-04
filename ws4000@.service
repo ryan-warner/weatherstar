@@ -9,8 +9,8 @@ User=%i
 WorkingDirectory=%h/ws4kp
 EnvironmentFile=%h/weatherstar/config
 Environment=DIST=1
-Environment=PATH=%h/.bun/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-ExecStart=%h/.bun/bin/bun index.mjs
+Environment=PATH=%h/.local/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=%h/.local/node/bin/node index.mjs
 Restart=always
 RestartSec=5
 

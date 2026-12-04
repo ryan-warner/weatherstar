@@ -6,24 +6,24 @@
    `xserver-xorg-core xserver-xorg-video-all xserver-xorg-input-all xinit xauth
    x11-xserver-utils chromium-browser unclutter matchbox-window-manager fonts-dejavu-core`.
    `fonts-dejavu-core` is there so text renders on a minimal image.
-2. Installs bun to `~/.bun` when it is missing. A bun that is already on PATH is linked
-   into `~/.bun/bin` instead, because the server unit calls that path.
-3. Clones ws4kp (`--depth 1`) to `~/ws4kp`, then `bun install` and `bun run build`. The
-   build is skipped while `dist/index.html` exists, unless `--rebuild` is passed or the
-   re-run prompt asks for it.
+2. Installs the Node release pinned in `.node-version` to `~/.local/node`, from the
+   nodejs.org tarball. The server unit calls that path.
+3. Clones ws4kp (`--depth 1`) to `~/ws4kp`, then `npm ci --ignore-scripts` and
+   `npm run build`. The build is skipped while `dist/index.html` exists, unless `--rebuild`
+   is passed or the re-run prompt asks for it.
 4. Writes `config` next to the installer. See [config.md](config.md).
 5. Symlinks `xinitrc` to `~/.xinitrc` and both units into `/etc/systemd/system`. An
    existing regular `~/.xinitrc` is moved to `~/.xinitrc.bak`.
 6. Sets `multi-user.target` as the default and disables any display manager with
    `--now`. The System step asks first, because stopping it closes a desktop session.
-7. Moves aside what would conflict with the kiosk: the getty autologin drop-in and an
-   old `ws4000.service` go to `.bak`, a running Xorg of the same user is stopped.
+7. Applies hostname and timezone, then moves aside what would conflict with the kiosk:
+   the getty autologin drop-in and an old `ws4000.service` go to `.bak`, and a running
+   Xorg of the same user is stopped.
 8. Runs `daemon-reload`, enables and restarts `ws4000@<user>` and polls
    `/manifest.json` for 60 seconds, then enables and restarts `weatherstar-kiosk@<user>`
    and checks it after 8 seconds. On a failure the last 40 journal lines are printed.
 
-Hostname and timezone are applied before the services start, so nothing caches the old
-values. No reboot is needed: the units are enabled for boot and started in place.
+No reboot is needed: the units are enabled for boot and started in place.
 
 ## Boot chain
 
@@ -36,7 +36,7 @@ multi-user.target
       └─ chromium-browser --kiosk    http://127.0.0.1:$WS4KP_PORT/
                                       redirects to the WSQS_* parameters
 ws4000@<user>
-└─ bun index.mjs                     DIST=1, serves dist/ on 8080
+└─ node index.mjs                    DIST=1, serves dist/ on 8080
 ```
 
 ## Decisions
@@ -55,20 +55,22 @@ without root, and `Restart=always` brings the browser back after a crash. The co
 autologin plus `startx` chain it replaces does neither: a crashed browser leaves a shell
 on screen.
 
+**Node end to end, npm for packages.** ws4kp's build is gulp, and gulp's task runner
+never completes a promise-returning task under Bun, on any Bun version tried. Bun hides
+this when a `node` is on PATH, because `bunx` runs a `node`-shebang bin with Node; on a
+clean machine gulp runs under Bun and the build fails at the first task. So Node is
+required for the build, and it is also what upstream documents and what the server has
+run on in practice. npm ships with it and uses the lockfile upstream commits; pnpm would
+be a second tool to install with no gain here.
+
+**No dependency scripts.** `npm ci --ignore-scripts` keeps the install to prebuilt
+packages. `@parcel/watcher` and `unrs-resolver` ship their native bindings as platform
+packages, which npm installs as optional dependencies, so the skipped scripts only ever
+build from source.
+
 **Proxy, not redirect, for the install URL.** `curl` without `-L` on a 302 pipes an
 empty script to `sh`, exits 0, and does nothing. See
 [install-url.md](install-url.md).
-
-**Bun end to end.** One toolchain for the installer, the build and the server. ws4kp
-documents a Node runtime, and serving under bun on a Pi 3 is not proven; the health
-check after `restart` is what surfaces it, and `ExecStart` is one line to change.
-
-**No dependency scripts.** `bun install --ignore-scripts` keeps the clone untouched.
-Bun blocks dependency lifecycle scripts by default and points at `bun pm trust`, but
-`@parcel/watcher` and `unrs-resolver` ship their native bindings as platform packages
-(installed as optional dependencies), so the blocked scripts only ever build from
-source. Trusting them would write `trustedDependencies` into ws4kp's `package.json`,
-which every upstream release edits, and `--update` would stop pulling cleanly.
 
 **Chromium flags** are the reference kiosk's flags minus `--enable-logging --v=1`, which
 had written a 96 MB debug log to the SD card. Add them back with
@@ -90,6 +92,7 @@ display prompts are exercised.
 
 ## Development
 
-`bun run typecheck` checks the installer and the Worker. Alchemy, effect and TypeScript
-are devDependencies; `bootstrap.sh` installs with `--production`, so a kiosk never
-downloads them.
+`npm run typecheck` checks the installer and the Worker. The installer runs on Node
+22.18 or later, which strips types by default; relative imports carry `.ts` extensions
+because Node does not resolve them otherwise. `bootstrap.sh` installs the installer's
+dependencies with `--omit=dev`, so a kiosk never downloads Alchemy, effect or TypeScript.

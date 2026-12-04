@@ -1,20 +1,20 @@
-#!/usr/bin/env bun
+#!/usr/bin/env node
 import { existsSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { CONFIG_PATH, DISPLAYS, REPO_DIR, importLegacyXinitrc, loadConfig, type Config } from './lib/config';
-import { detect, type Connector, type Env } from './lib/detect';
-import { nwsPoint, round4, searchPlaces } from './lib/geocode';
-import { apply, dryRunner, realRunner, update, type Runner } from './lib/setup';
-import { banner, p, pc, prompt } from './lib/ui';
+import { CONFIG_PATH, DISPLAYS, REPO_DIR, importLegacyXinitrc, loadConfig, type Config } from './lib/config.ts';
+import { detect, type Connector, type Env } from './lib/detect.ts';
+import { nwsPoint, round4, searchPlaces } from './lib/geocode.ts';
+import { apply, dryRunner, realRunner, update, type Runner } from './lib/setup.ts';
+import { banner, p, pc, prompt } from './lib/ui.ts';
 
 const USAGE = `weatherstar kiosk installer
 
-  bun install.ts                        interactive setup
-  bun install.ts --dry-run              walk through the prompts and print the plan; changes nothing, runs on any OS
-  bun install.ts --config FILE          start from a config file
-  bun install.ts --config FILE --yes    no prompts
-  bun install.ts --update               pull, build and restart ws4kp
-  bun install.ts --rebuild              rebuild ws4kp even if it is built
+  node install.ts                        interactive setup
+  node install.ts --dry-run              walk through the prompts and print the plan; changes nothing, runs on any OS
+  node install.ts --config FILE          start from a config file
+  node install.ts --config FILE --yes    no prompts
+  node install.ts --update               pull, build and restart ws4kp
+  node install.ts --rebuild              rebuild ws4kp even if it is built
 `;
 
 const SIMULATED_CONNECTORS: Connector[] = [
@@ -47,7 +47,7 @@ function guard(env: Env): void {
 		console.error(`weatherstar: ${message}`);
 		process.exit(1);
 	};
-	if (env.arch !== 'arm64' && env.arch !== 'x64') fail(`Bun needs a 64-bit OS. This machine is ${env.arch}.`);
+	if (env.arch !== 'arm64' && env.arch !== 'x64') fail(`Node needs a 64-bit OS. This machine is ${env.arch}.`);
 	const family = [env.osId, ...env.osLike.split(' ')].filter(Boolean);
 	if (!family.includes('debian')) fail('This installer targets Debian and Raspberry Pi OS.');
 	if (env.osId === 'ubuntu' || family.includes('ubuntu')) fail('Ubuntu ships chromium-browser as a snap. Use Debian or Raspberry Pi OS.');
@@ -381,7 +381,7 @@ async function main(): Promise<void> {
 		[
 			'The forecast will show on the display in a moment.',
 			'',
-			`  Change settings   cd ${REPO_DIR} && bun install.ts`,
+			`  Change settings   cd ${REPO_DIR} && node install.ts`,
 			`  Server logs       journalctl -u ws4000@${env.user} -f`,
 			`  Restart kiosk     sudo systemctl restart weatherstar-kiosk@${env.user}`,
 			`  Config            ${CONFIG_PATH}`,

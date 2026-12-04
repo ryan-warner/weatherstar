@@ -1,9 +1,9 @@
-import { existsSync, lstatSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CONFIG_PATH, REPO_DIR, WS4KP_DIR, serializeConfig, type Config } from './config';
-import type { Env } from './detect';
-import { capture, must, run, type RunOptions } from './system';
-import { p, pc, sleep } from './ui';
+import { CONFIG_PATH, REPO_DIR, WS4KP_DIR, serializeConfig, type Config } from './config.ts';
+import type { Env } from './detect.ts';
+import { capture, must, run, type RunOptions } from './system.ts';
+import { p, pc, sleep } from './ui.ts';
 
 const PACKAGES = [
 	'xserver-xorg-core',
@@ -25,6 +25,7 @@ const WS4KP_REPO = 'https://github.com/netbymatt/ws4kp.git';
 const SYSTEM_UNITS = '/etc/systemd/system';
 const GETTY_AUTOLOGIN = `${SYSTEM_UNITS}/getty@tty1.service.d/autologin.conf`;
 const UNITS = ['ws4000@.service', 'weatherstar-kiosk@.service'];
+const NODE_VERSION = readFileSync(join(REPO_DIR, '.node-version'), 'utf8').trim();
 
 export interface ExecOptions extends RunOptions {
 	sudo?: boolean;
@@ -50,8 +51,8 @@ export interface ApplyOptions {
 	runner: Runner;
 }
 
-const BUN = '.bun/bin/bun';
-const bunPath = (env: Env): string => join(env.home, BUN);
+const nodeDir = (env: Env): string => join(env.home, '.local', 'node');
+const nodeBin = (env: Env, name: string): string => join(nodeDir(env), 'bin', name);
 
 function isInstalled(pkg: string): boolean {
 	return run('dpkg-query', ['-W', '-f=${Status}', pkg]).stdout === 'install ok installed';
@@ -160,35 +161,42 @@ async function installPackages(runner: Runner): Promise<void> {
 	], { sudo: true, live: true, label: `Installing ${missing.join(', ')}` });
 }
 
-function installBun(env: Env, runner: Runner): void {
-	const installed = bunPath(env);
-	if (existsSync(installed)) {
-		p.log.success('Bun is installed');
+function installNode(env: Env, runner: Runner): void {
+	const node = nodeBin(env, 'node');
+	const current = existsSync(node) ? capture(node, ['--version']) : '';
+	if (current === `v${NODE_VERSION}`) {
+		p.log.success(`Node ${NODE_VERSION} is installed`);
 		return;
 	}
-	const onPath = capture('sh', ['-c', 'command -v bun']);
-	if (onPath) {
-		// ws4000@.service calls ~/.bun/bin/bun.
-		runner.exec('mkdir', ['-p', join(env.home, '.bun', 'bin')], { label: `Linking ${onPath} into ~/.bun/bin` });
-		runner.exec('ln', ['-sfn', onPath, installed]);
-		return;
-	}
-	runner.exec('sh', ['-c', 'curl -fsSL https://bun.sh/install | bash'], { live: true, label: 'Installing bun' });
+	const arch = env.arch === 'arm64' ? 'arm64' : 'x64';
+	const url = `https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${arch}.tar.gz`;
+	runner.exec('rm', ['-rf', nodeDir(env)], {
+		label: current ? `Replacing Node ${current.replace(/^v/, '')} with ${NODE_VERSION}` : `Installing Node ${NODE_VERSION}`,
+	});
+	runner.exec('mkdir', ['-p', nodeDir(env)]);
+	runner.exec('sh', ['-c', `curl -fsSL ${url} | tar -xz -C ${nodeDir(env)} --strip-components=1`], { live: true });
 }
 
 function installWs4kp(env: Env, rebuild: boolean, runner: Runner): void {
-	const bun = bunPath(env);
 	if (!existsSync(join(WS4KP_DIR, '.git'))) {
 		if (existsSync(WS4KP_DIR)) throw new Error(`${WS4KP_DIR} exists but is not a git clone. Move it away and run again.`);
 		runner.exec('git', ['clone', '--quiet', '--depth', '1', WS4KP_REPO, WS4KP_DIR], { live: true, label: 'Cloning ws4kp' });
 	} else {
 		p.log.success('ws4kp is cloned');
 	}
-	// @parcel/watcher and unrs-resolver ship prebuilt bindings as optional packages; their
-	// scripts only build from source, and --trust would write trustedDependencies into the clone.
-	runner.exec(bun, ['install', '--ignore-scripts'], { cwd: WS4KP_DIR, live: true, label: 'Installing ws4kp dependencies' });
+	runner.exec(nodeBin(env, 'npm'), ['ci', '--ignore-scripts'], {
+		cwd: WS4KP_DIR,
+		env: { PATH: `${join(nodeDir(env), 'bin')}:${process.env.PATH}` },
+		live: true,
+		label: 'Installing ws4kp dependencies',
+	});
 	if (rebuild || !existsSync(join(WS4KP_DIR, 'dist', 'index.html'))) {
-		runner.exec(bun, ['run', 'build'], { cwd: WS4KP_DIR, live: true, label: `Building ws4kp ${pc.dim('(a few minutes on a Pi 3)')}` });
+		runner.exec(nodeBin(env, 'npm'), ['run', 'build'], {
+			cwd: WS4KP_DIR,
+			env: { PATH: `${join(nodeDir(env), 'bin')}:${process.env.PATH}` },
+			live: true,
+			label: `Building ws4kp ${pc.dim('(a few minutes on a Pi 3)')}`,
+		});
 	}
 }
 
@@ -249,7 +257,7 @@ export async function waitHealthy(port: string, seconds: number): Promise<boolea
 export async function apply({ cfg, env, hostname, timezone, rebuild, runner }: ApplyOptions): Promise<void> {
 	runner.begin();
 	await installPackages(runner);
-	installBun(env, runner);
+	installNode(env, runner);
 	installWs4kp(env, rebuild, runner);
 	runner.write(CONFIG_PATH, serializeConfig(cfg));
 	runner.link(join(REPO_DIR, 'xinitrc'), join(env.home, '.xinitrc'), false, 'Linking xinitrc and the systemd units to the repo');
@@ -269,11 +277,12 @@ export async function apply({ cfg, env, hostname, timezone, rebuild, runner }: A
 }
 
 export async function update(env: Env, port: string, runner: Runner): Promise<void> {
-	const bun = bunPath(env);
 	runner.begin();
+	installNode(env, runner);
+	const opts = { cwd: WS4KP_DIR, env: { PATH: `${join(nodeDir(env), 'bin')}:${process.env.PATH}` }, live: true };
 	runner.exec('git', ['pull', '--ff-only'], { cwd: WS4KP_DIR, live: true, label: 'Updating ws4kp' });
-	runner.exec(bun, ['install', '--ignore-scripts'], { cwd: WS4KP_DIR, live: true });
-	runner.exec(bun, ['run', 'build'], { cwd: WS4KP_DIR, live: true });
+	runner.exec(nodeBin(env, 'npm'), ['install', '--ignore-scripts'], opts);
+	runner.exec(nodeBin(env, 'npm'), ['run', 'build'], opts);
 	runner.exec('systemctl', ['restart', `ws4000@${env.user}`], { sudo: true });
 	if (!(await runner.healthy(`ws4000@${env.user}`, port))) throw new Error('ws4kp did not come back after the update.');
 }

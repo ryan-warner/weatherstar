@@ -20,11 +20,11 @@ It proxies rather than redirects: `curl` without `-L` on a 302 pipes an empty sc
 ## Deploy
 
 ```sh
-bun run plan
-bun run deploy
+npm run plan
+npm run deploy
 ```
 
-This needs the Alchemy Cloudflare profile on the workstation (`bunx alchemy profile`).
+This needs the Alchemy Cloudflare profile on the workstation (`npx alchemy profile`).
 Add `--yes` to `deploy` to skip the approval prompt. Alchemy and effect are pinned to the
 same beta as the infra repo and are devDependencies, so a kiosk never installs them.
 

@@ -11,7 +11,7 @@
 		"allowImportingTsExtensions": true,
 		"isolatedModules": true,
 		"forceConsistentCasingInFileNames": true,
-		"types": ["bun"]
+		"types": ["node"]
 	},
 	"include": ["install.ts", "lib/**/*.ts", "www/**/*.ts"]
 }

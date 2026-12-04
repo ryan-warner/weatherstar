@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, readlinkSync } from 'node:fs';
-import { capture, run } from './system';
+import { capture, run } from './system.ts';
 
 export interface Connector {
 	xName: string;

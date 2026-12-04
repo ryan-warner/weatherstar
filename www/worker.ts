@@ -1,4 +1,4 @@
-import PAGE from "./page";
+import PAGE from "./page.ts";
 
 const ORIGIN = "https://raw.githubusercontent.com/ryan-warner/weatherstar/main";
 

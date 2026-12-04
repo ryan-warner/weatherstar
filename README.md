@@ -26,7 +26,7 @@ prompts, or edit the file and restart:
 sudo systemctl restart ws4000@$USER weatherstar-kiosk@$USER
 ```
 
-`bun install.ts --update` in that folder pulls, rebuilds and restarts ws4kp.
+`node install.ts --update` in that folder pulls, rebuilds and restarts ws4kp.
 
 ## Docs
 
