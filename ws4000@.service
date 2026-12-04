@@ -1,0 +1,18 @@
+[Unit]
+Description=WeatherStar 4000+ (ws4kp) for %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=%i
+WorkingDirectory=%h/ws4kp
+EnvironmentFile=%h/weatherstar/config
+Environment=DIST=1
+Environment=PATH=%h/.bun/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=%h/.bun/bin/bun index.mjs
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

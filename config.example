@@ -1,0 +1,61 @@
+# weatherstar config
+#
+# Read by the installer, by ws4000@.service (EnvironmentFile) and by xinitrc.
+# Format is KEY=value. Quote values that contain spaces or quotes.
+#
+# WSQS_* keys become ws4kp URL parameters: the prefix is dropped and each
+# underscore becomes a dash (WSQS_future_radar becomes future-radar). The keys
+# match the permalink from the app's Share tab.
+# https://github.com/netbymatt/ws4kp#default-query-string-parameters-environment-variables
+
+## Location
+# latLon is used as-is. latLonQuery is the label shown in the app's location box.
+WSQS_latLonQuery='Orlando, FL'
+WSQS_latLon='{"lat":28.5384,"lon":-81.3789}'
+
+## Kiosk
+WSQS_kiosk=true
+WSQS_stickyKiosk=false
+
+## Display
+# standard | wide | wide-enhanced | portrait-enhanced
+WSQS_viewMode=wide-enhanced
+# X output and mode for xrandr. Empty values let X choose.
+X_OUTPUT=HDMI-1
+X_MODE=1920x1080
+WSQS_scanLines=true
+# auto | thin | medium | thick
+WSQS_scanLineMode=auto
+
+## Playback
+# us | si
+WSQS_units=us
+# 0.5 very fast, 0.75 fast, 1.00 normal, 1.25 slow, 1.5 very slow
+WSQS_speed=1.00
+# 0 to 1
+WSQS_mediaVolume=0.75
+# true starts the music with the forecast.
+WSQS_mediaPlaying=false
+WSQS_customTextEnable=false
+# Separate several strings with a pipe. One is picked at random on each pass.
+WSQS_customText=''
+
+## Displays
+WSQS_hazards=true
+WSQS_current_weather=true
+WSQS_latest_observations=true
+WSQS_hourly=false
+WSQS_hourly_graph=true
+WSQS_travel=false
+WSQS_regional_forecast=true
+WSQS_local_forecast=true
+WSQS_extended_forecast=true
+WSQS_almanac=true
+WSQS_spc_outlook=true
+WSQS_radar=true
+WSQS_future_radar=true
+
+## System
+WS4KP_PORT=8080
+# Appended to the chromium flags in xinitrc.
+CHROMIUM_EXTRA_FLAGS=''

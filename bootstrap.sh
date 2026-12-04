@@ -1,0 +1,60 @@
+#!/bin/sh
+# weatherstar kiosk installer bootstrap
+#
+#   curl -fsSL https://raw.githubusercontent.com/ryan-warner/weatherstar/main/bootstrap.sh | sh
+#
+# Arguments after "--" go to the installer:
+#   curl -fsSL https://raw.githubusercontent.com/ryan-warner/weatherstar/main/bootstrap.sh | sh -s -- --help
+set -eu
+
+REPO_URL="${WEATHERSTAR_REPO:-https://github.com/ryan-warner/weatherstar}"
+REPO_DIR="${WEATHERSTAR_HOME:-$HOME/weatherstar}"
+
+say() { printf '\033[1;36mweatherstar\033[0m %s\n' "$*"; }
+die() { printf '\033[1;31mweatherstar\033[0m %s\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" -eq 0 ] && die "Run this as the user that will own the kiosk, not as root."
+[ -f /etc/debian_version ] || die "This installer targets Debian and Raspberry Pi OS."
+case "$(uname -m)" in
+	aarch64|x86_64) ;;
+	*) die "Bun needs a 64-bit OS. This machine reports $(uname -m)." ;;
+esac
+command -v sudo >/dev/null 2>&1 || die "sudo is required."
+
+apt_install() {
+	sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "$@" </dev/null
+}
+
+missing=""
+for pkg in curl git ca-certificates unzip; do
+	dpkg -s "$pkg" >/dev/null 2>&1 || missing="$missing $pkg"
+done
+if [ -n "$missing" ]; then
+	say "Installing$missing"
+	sudo env DEBIAN_FRONTEND=noninteractive apt-get update -qq </dev/null
+	apt_install $missing
+fi
+
+if [ ! -x "$HOME/.bun/bin/bun" ]; then
+	say "Installing bun"
+	curl -fsSL https://bun.sh/install | bash
+fi
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+
+if [ -d "$REPO_DIR/.git" ]; then
+	say "Updating $REPO_DIR"
+	git -C "$REPO_DIR" pull --ff-only --quiet || say "Could not update. Using the local copy."
+else
+	say "Cloning $REPO_URL"
+	git clone --quiet "$REPO_URL" "$REPO_DIR"
+fi
+
+cd "$REPO_DIR"
+bun install </dev/null
+
+# The installer's prompts need the terminal, not the pipe this script came in on.
+if ( exec 3</dev/tty ) 2>/dev/null; then
+	exec bun install.ts "$@" </dev/tty
+fi
+exec bun install.ts "$@"
