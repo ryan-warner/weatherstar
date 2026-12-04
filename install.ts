@@ -379,8 +379,7 @@ async function main(): Promise<void> {
 	}
 	p.outro(
 		[
-			'The forecast will show on the display in a moment. A reboot is not needed;',
-			'reboot once to confirm the kiosk starts on its own.',
+			'The forecast will show on the display in a moment.',
 			'',
 			`  Change settings   cd ${REPO_DIR} && bun install.ts`,
 			`  Server logs       journalctl -u ws4000@${env.user} -f`,

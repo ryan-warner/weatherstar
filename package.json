@@ -4,8 +4,8 @@
 	"type": "module",
 	"scripts": {
 		"setup": "bun install.ts",
-		"plan": "alchemy plan --stage prod",
-		"deploy": "alchemy deploy --stage prod",
+		"plan": "cd www && alchemy plan --stage prod",
+		"deploy": "cd www && alchemy deploy --stage prod",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {

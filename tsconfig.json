@@ -13,5 +13,5 @@
 		"forceConsistentCasingInFileNames": true,
 		"types": ["bun"]
 	},
-	"include": ["install.ts", "lib/**/*.ts", "alchemy.run.ts", "worker.ts"]
+	"include": ["install.ts", "lib/**/*.ts", "www/**/*.ts"]
 }
