@@ -58,11 +58,20 @@ function isInstalled(pkg: string): boolean {
 	return run('dpkg-query', ['-W', '-f=${Status}', pkg]).stdout.trim() === 'install ok installed';
 }
 
+function isSymlink(path: string): boolean {
+	try {
+		return lstatSync(path).isSymbolicLink();
+	} catch {
+		return false;
+	}
+}
+
 function backUp(link: string, asRoot: boolean): void {
-	if (!existsSync(link) || lstatSync(link).isSymbolicLink()) return;
-	if (asRoot) must('sudo', ['mv', link, `${link}.bak`]);
-	else renameSync(link, `${link}.bak`);
-	p.log.warn(`Moved ${link} to ${link}.bak`);
+	if (!isSymlink(link) && existsSync(link)) {
+		if (asRoot) must('sudo', ['mv', link, `${link}.bak`]);
+		else renameSync(link, `${link}.bak`);
+		p.log.warn(`Moved ${link} to ${link}.bak`);
+	}
 }
 
 function showJournal(unit: string): void {
@@ -230,17 +239,28 @@ async function removeLegacySetup(env: Env, runner: Runner): Promise<void> {
 	}
 }
 
+// systemctl enable on an instance whose template lives outside the unit path links the
+// instance into /etc/systemd/system. The wants symlinks are written here instead.
+function enableUnits(env: Env, runner: Runner): void {
+	const wants = join(SYSTEM_UNITS, 'multi-user.target.wants');
+	runner.exec('mkdir', ['-p', wants], { sudo: true, label: 'Enabling the units for boot' });
+	for (const template of UNITS) {
+		const instance = template.replace('@.', `@${env.user}.`);
+		const stray = join(SYSTEM_UNITS, instance);
+		if (isSymlink(stray)) runner.exec('rm', ['-f', stray], { sudo: true });
+		runner.exec('ln', ['-sfn', join(SYSTEM_UNITS, template), join(wants, instance)], { sudo: true });
+	}
+}
+
 async function startServer(env: Env, port: string, runner: Runner): Promise<void> {
 	const unit = `ws4000@${env.user}`;
 	runner.exec('systemctl', ['daemon-reload'], { sudo: true });
-	runner.exec('systemctl', ['enable', unit], { sudo: true });
 	runner.exec('systemctl', ['restart', unit], { sudo: true, label: 'Starting ws4000' });
 	if (!(await runner.healthy(unit, port))) throw new Error(`ws4kp did not start. The service is ${unit}.`);
 }
 
 async function startKiosk(env: Env, runner: Runner): Promise<void> {
 	const unit = `weatherstar-kiosk@${env.user}`;
-	runner.exec('systemctl', ['enable', unit], { sudo: true });
 	runner.exec('systemctl', ['restart', unit], { sudo: true, label: 'Starting the kiosk' });
 	if (!(await runner.kioskUp(unit))) throw new Error(`The kiosk did not start. The service is ${unit}.`);
 }
@@ -277,6 +297,7 @@ export async function apply({ cfg, env, hostname, timezone, rebuild, runner }: A
 		runner.exec('timedatectl', ['set-timezone', timezone], { sudo: true, label: `Setting timezone to ${timezone}` });
 	}
 	await removeLegacySetup(env, runner);
+	enableUnits(env, runner);
 	await startServer(env, cfg.WS4KP_PORT || '8080', runner);
 	await startKiosk(env, runner);
 }

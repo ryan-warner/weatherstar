@@ -66,10 +66,11 @@ test('apply runs every step in order with complete command lines', async () => {
 		'sudo systemctl set-default multi-user.target',
 		'sudo hostnamectl set-hostname kiosk-test',
 		'sudo timedatectl set-timezone America/New_York',
+		'sudo mkdir -p /etc/systemd/system/multi-user.target.wants',
+		`sudo ln -sfn /etc/systemd/system/ws4000@.service /etc/systemd/system/multi-user.target.wants/ws4000@${env.user}.service`,
+		`sudo ln -sfn /etc/systemd/system/weatherstar-kiosk@.service /etc/systemd/system/multi-user.target.wants/weatherstar-kiosk@${env.user}.service`,
 		'sudo systemctl daemon-reload',
-		`sudo systemctl enable ws4000@${env.user}`,
 		`sudo systemctl restart ws4000@${env.user}`,
-		`sudo systemctl enable weatherstar-kiosk@${env.user}`,
 		`sudo systemctl restart weatherstar-kiosk@${env.user}`,
 		`systemctl is-active weatherstar-kiosk@${env.user}`,
 	]);

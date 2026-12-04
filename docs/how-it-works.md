@@ -23,9 +23,10 @@ and timezone included, without any other prompt.
 7. Applies hostname and timezone, then moves aside what would conflict with the kiosk:
    the getty autologin drop-in and an old `ws4000.service` go to `.bak`, and a running
    Xorg of the same user is stopped.
-8. Runs `daemon-reload`, enables and restarts `ws4000@<user>` and polls
-   `/manifest.json` for 60 seconds, then enables and restarts `weatherstar-kiosk@<user>`
-   and checks it after 8 seconds. On a failure the last 40 journal lines are printed.
+8. Writes the wants symlinks for both units, runs `daemon-reload`, restarts
+   `ws4000@<user>` and polls `/manifest.json` for 60 seconds, then restarts
+   `weatherstar-kiosk@<user>` and checks it after 8 seconds. On a failure the last 40
+   journal lines are printed.
 
 No reboot is needed: the units are enabled for boot and started in place.
 
@@ -46,8 +47,12 @@ ws4000@<user>
 ## Decisions
 
 **Template units.** `ws4000@.service` takes the user as the instance, which is what
-lets one static file carry `User=` and `%h` paths. The installer writes only the wants
-symlink; the unit itself is a symlink to the repo.
+lets one static file carry `User=`. The installer writes only the wants symlinks; the
+unit itself is a symlink to the repo. Two things systemd does not do for such a unit:
+`%h` is the home of the user running systemd (`/root`), never the `User=`, so the units
+use `~` and `$HOME` instead; and `systemctl enable` on an instance whose template lives
+outside the unit path links the instance into `/etc/systemd/system`, so the installer
+writes the wants symlinks itself and removes any such link.
 
 **One config, three readers.** `config` is read by systemd (`EnvironmentFile`), by
 `xinitrc` (`. config`) and by the installer. The quoting rules that all three agree on
