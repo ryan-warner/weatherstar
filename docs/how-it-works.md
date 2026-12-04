@@ -63,6 +63,13 @@ empty script to `sh`, exits 0, and does nothing. See
 documents a Node runtime, and serving under bun on a Pi 3 is not proven; the health
 check after `restart` is what surfaces it, and `ExecStart` is one line to change.
 
+**No dependency scripts.** `bun install --ignore-scripts` keeps the clone untouched.
+Bun blocks dependency lifecycle scripts by default and points at `bun pm trust`, but
+`@parcel/watcher` and `unrs-resolver` ship their native bindings as platform packages
+(installed as optional dependencies), so the blocked scripts only ever build from
+source. Trusting them would write `trustedDependencies` into ws4kp's `package.json`,
+which every upstream release edits, and `--update` would stop pulling cleanly.
+
 **Chromium flags** are the reference kiosk's flags minus `--enable-logging --v=1`, which
 had written a 96 MB debug log to the SD card. Add them back with
 `CHROMIUM_EXTRA_FLAGS` when debugging.

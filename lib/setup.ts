@@ -184,7 +184,9 @@ function installWs4kp(env: Env, rebuild: boolean, runner: Runner): void {
 	} else {
 		p.log.success('ws4kp is cloned');
 	}
-	runner.exec(bun, ['install'], { cwd: WS4KP_DIR, live: true, label: 'Installing ws4kp dependencies' });
+	// @parcel/watcher and unrs-resolver ship prebuilt bindings as optional packages; their
+	// scripts only build from source, and --trust would write trustedDependencies into the clone.
+	runner.exec(bun, ['install', '--ignore-scripts'], { cwd: WS4KP_DIR, live: true, label: 'Installing ws4kp dependencies' });
 	if (rebuild || !existsSync(join(WS4KP_DIR, 'dist', 'index.html'))) {
 		runner.exec(bun, ['run', 'build'], { cwd: WS4KP_DIR, live: true, label: `Building ws4kp ${pc.dim('(a few minutes on a Pi 3)')}` });
 	}
@@ -270,7 +272,7 @@ export async function update(env: Env, port: string, runner: Runner): Promise<vo
 	const bun = bunPath(env);
 	runner.begin();
 	runner.exec('git', ['pull', '--ff-only'], { cwd: WS4KP_DIR, live: true, label: 'Updating ws4kp' });
-	runner.exec(bun, ['install'], { cwd: WS4KP_DIR, live: true });
+	runner.exec(bun, ['install', '--ignore-scripts'], { cwd: WS4KP_DIR, live: true });
 	runner.exec(bun, ['run', 'build'], { cwd: WS4KP_DIR, live: true });
 	runner.exec('systemctl', ['restart', `ws4000@${env.user}`], { sudo: true });
 	if (!(await runner.healthy(`ws4000@${env.user}`, port))) throw new Error('ws4kp did not come back after the update.');
