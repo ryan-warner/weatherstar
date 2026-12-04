@@ -50,7 +50,8 @@ export interface ApplyOptions {
 	runner: Runner;
 }
 
-const bunPath = (env: Env): string => join(env.home, '.bun', 'bin', 'bun');
+const BUN = '.bun/bin/bun';
+const bunPath = (env: Env): string => join(env.home, BUN);
 
 function isInstalled(pkg: string): boolean {
 	return run('dpkg-query', ['-W', '-f=${Status}', pkg]).stdout === 'install ok installed';
@@ -160,8 +161,16 @@ async function installPackages(runner: Runner): Promise<void> {
 }
 
 function installBun(env: Env, runner: Runner): void {
-	if (existsSync(bunPath(env))) {
+	const installed = bunPath(env);
+	if (existsSync(installed)) {
 		p.log.success('Bun is installed');
+		return;
+	}
+	const onPath = capture('sh', ['-c', 'command -v bun']);
+	if (onPath) {
+		// ws4000@.service calls ~/.bun/bin/bun.
+		runner.exec('mkdir', ['-p', join(env.home, '.bun', 'bin')], { label: `Linking ${onPath} into ~/.bun/bin` });
+		runner.exec('ln', ['-sfn', onPath, installed]);
 		return;
 	}
 	runner.exec('sh', ['-c', 'curl -fsSL https://bun.sh/install | bash'], { live: true, label: 'Installing bun' });

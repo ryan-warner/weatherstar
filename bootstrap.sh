@@ -47,7 +47,7 @@ if $debian; then
 	fi
 fi
 
-if [ ! -x "$HOME/.bun/bin/bun" ]; then
+if ! command -v bun >/dev/null 2>&1 && [ ! -x "$HOME/.bun/bin/bun" ]; then
 	say "Installing bun"
 	curl -fsSL https://bun.sh/install | bash
 fi
@@ -66,7 +66,10 @@ cd "$REPO_DIR"
 bun install --production </dev/null
 
 # The installer's prompts need the terminal, not the pipe this script came in on.
-if ( exec 3</dev/tty ) 2>/dev/null; then
-	exec bun install.ts "$@" </dev/tty
+# Bun's prompts fail on stdin reopened through /dev/tty, so the terminal's own device is used.
+tty_dev=$(ps -o tty= -p $$ 2>/dev/null | tr -d ' ')
+case "$tty_dev" in ''|'??') tty_dev='' ;; esac
+if [ -n "$tty_dev" ] && ( exec 3<"/dev/$tty_dev" ) 2>/dev/null; then
+	exec bun install.ts "$@" <"/dev/$tty_dev"
 fi
 exec bun install.ts "$@"
