@@ -24,7 +24,7 @@ const stub = (file: string, body: string): void => {
 const onPath = (name: string, body: string): void => stub(join(stubs, name), body);
 
 onPath('sudo', record('sudo'));
-onPath('dpkg-query', '[ "$3" = "chromium-browser" ] && exit 1; printf "install ok installed"');
+onPath('dpkg-query', '[ "$3" = "chromium" ] && exit 1; printf "install ok installed"');
 onPath('systemctl', `${record('systemctl')}; [ "$1" = "is-active" ] && echo active; exit 0`);
 mkdirSync(join(env.home, '.local', 'node', 'bin'), { recursive: true });
 stub(join(env.home, '.local', 'node', 'bin', 'node'), 'echo v24.23.0');
@@ -58,7 +58,7 @@ test('apply runs every step in order with complete command lines', async () => {
 	assert.deepEqual(lines, [
 		'sudo -v',
 		'sudo env DEBIAN_FRONTEND=noninteractive apt-get update -qq',
-		'sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends chromium-browser',
+		'sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends chromium',
 		'npm ci --ignore-scripts',
 		'npm run build',
 		`sudo ln -sfn ${REPO_DIR}/ws4000@.service /etc/systemd/system/ws4000@.service`,

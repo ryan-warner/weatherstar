@@ -12,7 +12,7 @@ const PACKAGES = [
 	'xinit',
 	'xauth',
 	'x11-xserver-utils',
-	'chromium-browser',
+	'chromium',
 	'unclutter',
 	'matchbox-window-manager',
 	'fonts-dejavu-core',

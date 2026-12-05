@@ -50,7 +50,7 @@ function guard(env: Env): void {
 	if (env.arch !== 'arm64' && env.arch !== 'x64') fail(`Node needs a 64-bit OS. This machine is ${env.arch}.`);
 	const family = [env.osId, ...env.osLike.split(' ')].filter(Boolean);
 	if (!family.includes('debian')) fail('This installer targets Debian and Raspberry Pi OS.');
-	if (env.osId === 'ubuntu' || family.includes('ubuntu')) fail('Ubuntu ships chromium-browser as a snap. Use Debian or Raspberry Pi OS.');
+	if (env.osId === 'ubuntu' || family.includes('ubuntu')) fail('Ubuntu ships chromium as a snap. Use Debian or Raspberry Pi OS.');
 	if (!env.home) fail('HOME is not set.');
 }
 

@@ -15,7 +15,8 @@ fi
 matchbox-window-manager -use_titlebar no &
 unclutter &
 
-exec chromium-browser "http://127.0.0.1:${WS4KP_PORT:-8080}/" \
+# xinit discards the client's output, so it goes to the journal instead.
+chromium "http://127.0.0.1:${WS4KP_PORT:-8080}/" \
 	--start-maximized \
 	--start-fullscreen \
 	--kiosk \
@@ -34,4 +35,4 @@ exec chromium-browser "http://127.0.0.1:${WS4KP_PORT:-8080}/" \
 	--disable-dev-shm-usage \
 	--no-sandbox \
 	--force-device-scale-factor=1 \
-	$CHROMIUM_EXTRA_FLAGS
+	$CHROMIUM_EXTRA_FLAGS 2>&1 | logger -t weatherstar-kiosk

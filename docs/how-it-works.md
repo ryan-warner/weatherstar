@@ -8,8 +8,9 @@ and timezone included, without any other prompt.
 
 1. Installs X, Chromium, matchbox and unclutter with `--no-install-recommends`:
    `xserver-xorg-core xserver-xorg-video-all xserver-xorg-input-all xinit xauth
-   x11-xserver-utils chromium-browser unclutter matchbox-window-manager fonts-dejavu-core`.
-   `fonts-dejavu-core` is there so text renders on a minimal image.
+   x11-xserver-utils chromium unclutter matchbox-window-manager fonts-dejavu-core`.
+   `fonts-dejavu-core` is there so text renders on a minimal image. The command is
+   `chromium`: Debian 13 dropped the `chromium-browser` name that Debian 12 also had.
 2. Installs the Node release pinned in `.node-version` to `~/.local/node`, from the
    nodejs.org tarball. The server unit calls that path.
 3. Clones ws4kp (`--depth 1`) to `~/ws4kp`, then `npm ci --ignore-scripts` and
@@ -38,7 +39,7 @@ multi-user.target
    └─ xinit ~/.xinitrc               Xorg on tty1 as a logged-in session
       ├─ matchbox-window-manager
       ├─ unclutter
-      └─ chromium-browser --kiosk    http://127.0.0.1:$WS4KP_PORT/
+      └─ chromium --kiosk             http://127.0.0.1:$WS4KP_PORT/
                                       redirects to the WSQS_* parameters
 ws4000@<user>
 └─ node index.mjs                    DIST=1, serves dist/ on 8080
@@ -89,7 +90,11 @@ had written a 96 MB debug log to the SD card. Add them back with
 `customTextEnable`). Legacy aliases (`speed-select`, `customFeedEnable`) and the DOM id
 `txtLocation` are dropped when an old `~/.xinitrc` is imported.
 
-**Ubuntu is refused** because its `chromium-browser` package is a snap stub.
+**Ubuntu is refused** because its `chromium` package is a snap stub.
+
+**Client output goes to the journal.** xinit discards whatever the client writes, so a
+failing browser exits silently and xinit reports success. `xinitrc` pipes Chromium's
+output to `logger`, under the tag `weatherstar-kiosk`.
 
 ## Dry run
 

@@ -14,8 +14,9 @@ kiosk mode, builds ws4kp, and starts everything.
 
 ## Requirements
 
-Debian 12 or Raspberry Pi OS, 64-bit, arm64 or amd64, run as the user that will own the
-kiosk, with sudo. Ubuntu is not supported because its `chromium-browser` is a snap stub.
+Debian 12 or 13, or Raspberry Pi OS, 64-bit, arm64 or amd64, run as the user that will
+own the kiosk, with sudo. Ubuntu is not supported because its `chromium` package is a
+snap stub.
 
 ## Later
 
