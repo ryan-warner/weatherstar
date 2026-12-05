@@ -6,10 +6,10 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=%i
-WorkingDirectory=~/ws4kp
+WorkingDirectory=~
 Environment=DIST=1
 # %h is /root in system units; $HOME comes from User=. $$ passes the $ through to the shell.
-ExecStart=/bin/sh -c 'set -a; . "$${HOME}/weatherstar/config"; set +a; exec "$${HOME}/.local/node/bin/node" index.mjs'
+ExecStart=/bin/sh -c 'set -a; . "$${HOME}/weatherstar/config"; set +a; cd "$${HOME}/ws4kp" && exec "$${HOME}/.local/node/bin/node" index.mjs'
 Restart=always
 RestartSec=5
 
